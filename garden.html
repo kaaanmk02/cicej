@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>yarra beni, yarra aşkımızı</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: #000;
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sky {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, #0a0520 0%, #000510 40%, #000000 100%);
+  z-index: 0;
+}
+
+.moon {
+  position: fixed;
+  top: 60px; right: 120px;
+  width: 70px; height: 70px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 38%, #fff8e1, #ffe0a0 60%, #e8c060 100%);
+  box-shadow: 0 0 40px 15px rgba(255,220,100,0.25), 0 0 80px 30px rgba(255,200,60,0.1);
+  z-index: 1;
+  animation: moonGlow 4s ease-in-out infinite;
+}
+@keyframes moonGlow {
+  0%,100%{box-shadow:0 0 40px 15px rgba(255,220,100,0.25),0 0 80px 30px rgba(255,200,60,0.1);}
+  50%{box-shadow:0 0 55px 22px rgba(255,220,100,0.35),0 0 110px 40px rgba(255,200,60,0.15);}
+}
+
+.stars { position:fixed; inset:0; z-index:1; pointer-events:none; }
+.star {
+  position:absolute; border-radius:50%; background:#fff;
+  animation: tw var(--d) ease-in-out infinite;
+  animation-delay: var(--dl);
+}
+@keyframes tw {
+  0%,100%{opacity:0;transform:scale(.7);}
+  50%{opacity:var(--op);transform:scale(1.3);}
+}
+
+.moonbeam {
+  position: fixed;
+  top: 0; right: 100px;
+  width: 180px; height: 70%;
+  background: linear-gradient(to bottom, rgba(255,230,100,0.04) 0%, transparent 100%);
+  transform: rotate(8deg);
+  transform-origin: top center;
+  pointer-events: none; z-index: 1;
+}
+
+.ground {
+  position: fixed;
+  bottom: 0; left: 0;
+  width: 100%; height: 200px;
+  z-index: 2; overflow: hidden;
+}
+.ground-svg { width:100%; height:100%; }
+
+.fog {
+  position: fixed;
+  bottom: 100px; left: 0;
+  width: 100%; height: 120px;
+  background: linear-gradient(to top, rgba(10,5,20,0.6) 0%, transparent 100%);
+  z-index: 4; pointer-events: none;
+}
+
+.ground-glow {
+  position: fixed;
+  bottom: 80px; left: 50%;
+  transform: translateX(-50%);
+  width: 400px; height: 80px;
+  background: radial-gradient(ellipse, rgba(180,20,40,0.15) 0%, transparent 70%);
+  border-radius: 50%; z-index: 4;
+  animation: glowBreathe 3s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes glowBreathe {
+  0%,100%{opacity:0.5;transform:translateX(-50%) scaleX(1);}
+  50%{opacity:1;transform:translateX(-50%) scaleX(1.15);}
+}
+
+#roseCanvas {
+  position: fixed;
+  bottom: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 5; pointer-events: none;
+}
+
+.petal-fall {
+  position: fixed;
+  border-radius: 50% 20% 50% 20%;
+  pointer-events: none; z-index: 15;
+  animation: fallDown var(--fd) linear infinite;
+  animation-delay: var(--fdl);
+}
+@keyframes fallDown {
+  0% { transform: translateY(-20px) rotate(0deg) translateX(0); opacity:0.9; }
+  100% { transform: translateY(110vh) rotate(720deg) translateX(var(--fdx)); opacity:0; }
+}
+
+.player {
+  position: fixed;
+  bottom: 25px; right: 25px;
+  z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(20,5,10,0.85);
+  border: 1px solid rgba(180,30,50,0.4);
+  border-radius: 50px;
+  padding: 10px 20px 10px 12px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 20px rgba(180,30,50,0.2);
+  cursor: pointer;
+  transition: all 0.3s;
+  user-select: none;
+}
+.player:hover { box-shadow: 0 0 30px rgba(220,40,60,0.4); border-color:rgba(220,40,60,0.6); }
+.play-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: radial-gradient(circle, #c0102a, #800020);
+  display: flex; align-items:center; justify-content:center;
+  box-shadow: 0 0 12px rgba(200,20,40,0.6);
+  flex-shrink: 0; transition: all 0.3s;
+}
+.play-icon { color:#fff; font-size:14px; margin-left:2px; }
+.pause-icon { color:#fff; font-size:12px; display:none; }
+.player.playing .play-icon { display:none; }
+.player.playing .pause-icon { display:block; }
+.player-text { color: rgba(220,160,170,0.9); font-size:11px; letter-spacing:2px; text-transform:uppercase; font-family:serif; }
+
+.bars { display:flex; align-items:flex-end; gap:2px; height:20px; }
+.bar {
+  width:3px; background:rgba(200,30,50,0.7);
+  border-radius:2px; height:3px;
+  animation: barAnim var(--bd) ease-in-out infinite;
+  animation-play-state: paused;
+}
+.player.playing .bar { animation-play-state:running; }
+@keyframes barAnim {
+  0%,100%{height:3px;} 50%{height:var(--bh);}
+}
+
+.title {
+  position: fixed;
+  top: 35px; left: 50%;
+  transform: translateX(-50%);
+  color: rgba(220,120,130,0.55);
+  font-size: 12px; letter-spacing: 6px;
+  text-transform: uppercase;
+  font-family: 'Georgia', serif;
+  z-index: 20;
+  animation: fadeIn 3s 2s forwards;
+  opacity: 0; white-space: nowrap;
+}
+@keyframes fadeIn { to { opacity:1; } }
+</style>
+</head>
+<body>
+
+<div class="sky"></div>
+<div class="moon"></div>
+<div class="moonbeam"></div>
+<div class="stars" id="stars"></div>
+
+<div class="ground">
+<svg class="ground-svg" viewBox="0 0 1440 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gndGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a0a0e"/>
+      <stop offset="40%" stop-color="#100608"/>
+      <stop offset="100%" stop-color="#0a0305"/>
+    </linearGradient>
+    <radialGradient id="gndRadial" cx="50%" cy="0%" r="60%">
+      <stop offset="0%" stop-color="#2a0d12"/>
+      <stop offset="100%" stop-color="#100608"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="720" cy="30" rx="600" ry="50" fill="url(#gndRadial)" opacity="0.8"/>
+  <rect x="0" y="40" width="1440" height="160" fill="url(#gndGrad)"/>
+  <ellipse cx="200" cy="55" rx="120" ry="18" fill="#1e0c10" opacity="0.5"/>
+  <ellipse cx="700" cy="50" rx="200" ry="20" fill="#1e0c10" opacity="0.6"/>
+  <ellipse cx="1200" cy="58" rx="150" ry="16" fill="#1e0c10" opacity="0.5"/>
+</svg>
+</div>
+
+<div class="fog"></div>
+<div class="ground-glow"></div>
+<canvas id="roseCanvas"></canvas>
+
+<audio id="audio" loop></audio>
+<div class="player" id="player" onclick="toggleMusic()">
+  <div class="play-btn">
+    <span class="play-icon">▶</span>
+    <span class="pause-icon">⏸</span>
+  </div>
+  <span class="player-text">Şarkı</span>
+  <div class="bars" id="bars"></div>
+</div>
+
+<div class="title">✦ &nbsp; Gece Gülleri &nbsp; ✦</div>
+
+<script>
+// Stars
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 220; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const sz = Math.random() * 2.2 + 0.4;
+  s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*80}%;left:${Math.random()*100}%;--d:${2+Math.random()*5}s;--dl:${Math.random()*6}s;--op:${0.3+Math.random()*0.7};`;
+  starsEl.appendChild(s);
+}
+
+// Bars
+const barsEl = document.getElementById('bars');
+for (let i = 0; i < 8; i++) {
+  const b = document.createElement('div');
+  b.className = 'bar';
+  b.style.cssText = `--bd:${0.4+Math.random()*0.7}s;--bh:${8+Math.random()*14}px;animation-delay:${Math.random()*0.5}s;`;
+  barsEl.appendChild(b);
+}
+
+// Falling petals
+const petalColors = ['#c0102a','#a00020','#d42040','#8b0019','#e03050'];
+for (let i = 0; i < 18; i++) {
+  const p = document.createElement('div');
+  p.className = 'petal-fall';
+  const sz = 6 + Math.random() * 10;
+  p.style.cssText = `width:${sz}px;height:${sz*0.6}px;left:${Math.random()*100}%;background:${petalColors[Math.floor(Math.random()*petalColors.length)]};opacity:${0.3+Math.random()*0.4};--fd:${8+Math.random()*12}s;--fdl:${Math.random()*10}s;--fdx:${-80+Math.random()*160}px;filter:blur(${Math.random()*0.5}px);`;
+  document.body.appendChild(p);
+}
+
+// Music
+const audio = document.getElementById('audio');
+audio.src = 'sarki.m4a';
+const player = document.getElementById('player');
+
+function toggleMusic() {
+  if (audio.paused) {
+    audio.play().catch(()=>{});
+    player.classList.add('playing');
+  } else {
+    audio.pause();
+    player.classList.remove('playing');
+  }
+}
+
+// Canvas
+const canvas = document.getElementById('roseCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+const groundY = canvas.height - 110;
+
+const roseConfigs = [
+  { x: 0,    h: 260, delay: 400,  leaves:[{side:'L',y:0.45},{side:'R',y:0.68}], scale:1.0 },
+  { x:-130,  h: 215, delay: 900,  leaves:[{side:'R',y:0.5},{side:'L',y:0.72}],  scale:0.86 },
+  { x: 130,  h: 235, delay: 700,  leaves:[{side:'L',y:0.48},{side:'R',y:0.7}],  scale:0.91 },
+  { x:-265,  h: 168, delay:1400,  leaves:[{side:'L',y:0.5}], scale:0.75 },
+  { x: 265,  h: 182, delay:1200,  leaves:[{side:'R',y:0.52}], scale:0.78 },
+  { x:-65,   h: 198, delay:1100,  leaves:[{side:'R',y:0.55}], scale:0.83 },
+  { x: 72,   h: 148, delay:1600,  leaves:[{side:'L',y:0.5}],  scale:0.70 },
+];
+
+const progress = roseConfigs.map(() => 0);
+const bloomed  = roseConfigs.map(() => false);
+const swayOff  = roseConfigs.map(() => Math.random() * Math.PI * 2);
+const startTime = performance.now();
+const SPEED = 0.00082;
+const particles = [];
+
+function drawStem(cx, baseY, tipY, sway) {
+  const midX = cx + sway * 0.35;
+  const midY = baseY - (baseY - tipY) * 0.55;
+  ctx.beginPath();
+  ctx.moveTo(cx, baseY);
+  ctx.quadraticCurveTo(midX, midY, cx + sway, tipY);
+  ctx.lineWidth = 3.5;
+  const g = ctx.createLinearGradient(cx, baseY, cx, tipY);
+  g.addColorStop(0, '#1a0a05');
+  g.addColorStop(0.4, '#2a5e15');
+  g.addColorStop(1, '#3a8020');
+  ctx.strokeStyle = g;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+}
+
+function drawLeaf(lx, ly, side, scale, sway) {
+  ctx.save();
+  ctx.translate(lx + sway*0.25, ly);
+  const dir = side === 'L' ? -1 : 1;
+  ctx.rotate(dir * 0.6);
+  const lw = 30*scale, lh = 13*scale;
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.bezierCurveTo(dir*lw*0.5,-lh*0.6,dir*lw,-lh*0.3,dir*lw,0);
+  ctx.bezierCurveTo(dir*lw,lh*0.3,dir*lw*0.5,lh*0.5,0,0);
+  const lg = ctx.createRadialGradient(dir*lw*0.35,-lh*0.1,1,dir*lw*0.3,0,lw*0.85);
+  lg.addColorStop(0,'#3d8c25'); lg.addColorStop(0.5,'#2a6018'); lg.addColorStop(1,'#1a3d0a');
+  ctx.fillStyle = lg; ctx.fill();
+  // midrib
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(dir*lw*0.82,0);
+  ctx.strokeStyle='rgba(15,50,8,0.5)'; ctx.lineWidth=0.8; ctx.stroke();
+  // veins
+  for (let v=1;v<4;v++) {
+    const vx=dir*lw*v*0.22, vy=lh*(v%2===0?-0.4:0.4);
+    ctx.beginPath(); ctx.moveTo(vx,0); ctx.lineTo(vx+dir*5,vy);
+    ctx.strokeStyle='rgba(15,50,8,0.3)'; ctx.lineWidth=0.5; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawThorn(tx,ty,side,sway) {
+  ctx.save();
+  ctx.translate(tx+sway*0.15,ty);
+  const d = side==='L'?-1:1;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(d*8,-5); ctx.lineTo(d*6,2);
+  ctx.closePath(); ctx.fillStyle='#1a4010'; ctx.fill(); ctx.restore();
+}
+
+function drawRoseBud(cx, cy, prog, scale, sway) {
+  ctx.save();
+  ctx.translate(cx + sway, cy);
+  const r = 20 * scale;
+  const op = Math.min(1, prog);
+
+  // Sepals
+  for (let s=0;s<5;s++) {
+    const a=(s/5)*Math.PI*2 - Math.PI/2;
+    const sr = r*0.7*(1+op*0.25);
+    ctx.save(); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-5*scale,-sr*0.4, 5*scale,-sr*0.4, 0,-sr);
+    ctx.fillStyle='#2a6018'; ctx.fill(); ctx.restore();
+  }
+
+  // Petal layers
+  const layers = [
+    {n:5, rm:1.0,  ca:'#8b0019', cb:'#c0102a'},
+    {n:5, rm:0.76, ca:'#a00020', cb:'#d42040'},
+    {n:5, rm:0.55, ca:'#b00025', cb:'#e03050'},
+    {n:4, rm:0.36, ca:'#c01030', cb:'#f04060'},
+    {n:2, rm:0.19, ca:'#cc1535', cb:'#ff5070'},
+  ];
+  layers.forEach((l,li) => {
+    const lo = Math.max(0, Math.min(1, (op - li*0.13) / (1-li*0.13+0.001)));
+    if (lo<=0) return;
+    const pr = r * l.rm * (0.45 + lo*0.55);
+    const pw = pr*0.72, ph = pr*(0.5+lo*0.5);
+    for (let p=0;p<l.n;p++) {
+      const a=(p/l.n)*Math.PI*2 - Math.PI/2 + li*0.28;
+      const px=Math.cos(a)*pr*0.42, py=Math.sin(a)*pr*0.42;
+      ctx.save(); ctx.translate(px,py); ctx.rotate(a+Math.PI/2);
+      ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.bezierCurveTo(-pw*0.5,-ph*0.3,-pw*0.62,-ph*0.82,0,-ph);
+      ctx.bezierCurveTo(pw*0.62,-ph*0.82,pw*0.5,-ph*0.3,0,0);
+      const pg = ctx.createRadialGradient(0,-ph*0.28,1,0,-ph*0.52,ph);
+      pg.addColorStop(0,l.cb); pg.addColorStop(0.55,l.ca); pg.addColorStop(1,'#5a0010');
+      ctx.fillStyle = pg; ctx.globalAlpha = lo;
+      ctx.fill();
+      // highlight
+      ctx.beginPath(); ctx.moveTo(0,0);
+      ctx.bezierCurveTo(-pw*0.2,-ph*0.2,pw*0.2,-ph*0.2,0,0);
+      ctx.strokeStyle='rgba(255,120,140,0.12)'; ctx.lineWidth=0.8; ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  // Stamen
+  if (op>0.55) {
+    const sa=(op-0.55)*2.2;
+    ctx.globalAlpha=Math.min(1,sa)*0.9;
+    const cg=ctx.createRadialGradient(0,0,1,0,0,r*0.17);
+    cg.addColorStop(0,'#ffe090'); cg.addColorStop(1,'#c8a025');
+    ctx.beginPath(); ctx.arc(0,0,r*0.15,0,Math.PI*2);
+    ctx.fillStyle=cg; ctx.fill();
+    // stamens dots
+    for(let d=0;d<8;d++){
+      const da=(d/8)*Math.PI*2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(da)*r*0.12, Math.sin(da)*r*0.12, 1.2, 0, Math.PI*2);
+      ctx.fillStyle='#ffe066'; ctx.fill();
+    }
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+function drawRose(cfg, prog, now, idx) {
+  const W = canvas.width;
+  const cx = W/2 + cfg.x;
+  const baseY = canvas.height - 110 + 10;
+  const t = now/1400;
+  const sway = Math.sin(t + swayOff[idx]) * (3.5 + Math.abs(cfg.x)/90);
+
+  const gp = Math.min(1, prog);
+  const curTip = baseY - cfg.h * gp;
+
+  // Shadow
+  ctx.save(); ctx.globalAlpha = 0.15*gp;
+  ctx.beginPath(); ctx.ellipse(cx+sway*0.3, baseY+6, 18*cfg.scale, 5, 0, 0, Math.PI*2);
+  ctx.fillStyle='#000'; ctx.fill(); ctx.restore();
+
+  // Stem
+  ctx.save(); ctx.globalAlpha=gp;
+  drawStem(cx, baseY, curTip, sway);
+
+  // Thorns
+  if (gp>0.28) {
+    const ta=Math.min(1,(gp-0.28)/0.28);
+    ctx.globalAlpha=ta;
+    [{y:0.3,s:'R'},{y:0.5,s:'L'},{y:0.7,s:'R'}].forEach(t2=>{
+      const tx=cx+sway*t2.y, ty=baseY-cfg.h*t2.y*gp;
+      drawThorn(tx,ty,t2.s,sway);
+    });
+  }
+
+  // Leaves
+  cfg.leaves.forEach(lf=>{
+    const lp=Math.max(0,Math.min(1,(gp-lf.y*0.45)/0.4));
+    if(lp<=0)return;
+    const lx=cx+sway*lf.y;
+    const ly=baseY-cfg.h*lf.y*gp;
+    ctx.save(); ctx.globalAlpha=lp;
+    drawLeaf(lx,ly,lf.side,cfg.scale,sway);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  // Bud
+  if(gp>0.58){
+    const bp=(gp-0.58)/0.42;
+    const rp=Math.min(1,bp*2.8);
+    ctx.save();
+    ctx.shadowColor='#c01020'; ctx.shadowBlur=20*rp;
+    drawRoseBud(cx,curTip,rp,cfg.scale,sway);
+    ctx.shadowBlur=0; ctx.restore();
+  }
+}
+
+function spawnParticles(cx, cy) {
+  for(let i=0;i<22;i++){
+    const a=Math.random()*Math.PI*2;
+    const spd=1+Math.random()*3.5;
+    particles.push({
+      x:cx,y:cy,
+      vx:Math.cos(a)*spd, vy:Math.sin(a)*spd-2.5,
+      life:1, decay:0.013+Math.random()*0.018,
+      r:2+Math.random()*5,
+      color:petalColors[Math.floor(Math.random()*petalColors.length)]
+    });
+  }
+}
+
+function loop(now) {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  roseConfigs.forEach((cfg,i)=>{
+    const elapsed=now-startTime-cfg.delay;
+    if(elapsed>0) progress[i]=Math.min(1,progress[i]+SPEED*16);
+    drawRose(cfg,progress[i],now,i);
+    if(!bloomed[i]&&progress[i]>0.9){
+      bloomed[i]=true;
+      const cx=canvas.width/2+cfg.x;
+      const ty=(canvas.height-110+10)-cfg.h;
+      spawnParticles(cx,ty);
+    }
+  });
+
+  // Particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.09; p.life-=p.decay;
+    if(p.life<=0){particles.splice(i,1);continue;}
+    ctx.save();
+    ctx.globalAlpha=p.life*0.85;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    ctx.fillStyle=p.color;
+    ctx.shadowColor=p.color; ctx.shadowBlur=8;
+    ctx.fill(); ctx.restore();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Auto-play on first click
+window.addEventListener('click', function ap(){
+  if(audio.paused){
+    audio.play().then(()=>player.classList.add('playing')).catch(()=>{});
+  }
+  window.removeEventListener('click',ap);
+},{once:true});
+</script>
+</body>
+</html>
